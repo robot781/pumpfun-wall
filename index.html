@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Public information about pump.fun as cards and strings. Every one says if it is proven, reported or alleged, by whom, with sources.">
 <meta name="twitter:image" content="https://robot781.github.io/pumpfun-wall/preview.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23b98a56'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23c0131c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="wall.css?v=32b866a453">
+<link rel="stylesheet" href="wall.css?v=47fe134d34">
 </head>
 <body>
 <header id="bar">
@@ -47,17 +47,44 @@
     <p><strong>A string is a connection, not an accusation.</strong> Being on this wall does not mean that somebody did something wrong.</p>
     <h2>The four levels</h2>
     <dl id="intro-levels"></dl>
+    <div id="intro-grey"></div>
     <h2>How to use it</h2>
     <p>Drag to move. Use the wheel or two fingers to zoom. Click or tap a card or a string to see who says it, the sources and the answer.</p>
     <p class="meta">Last updated: December 23, 2026.<br>Something wrong or missing? Tell <a href="https://x.com/JRabik" target="_blank" rel="noopener noreferrer">@JRabik</a> on X.</p>
     <button id="intro-close" type="button">Look at the wall</button>
   </div>
 </dialog>
+<footer id="note">I made this alone and I can be wrong. Many cards are reported or alleged, not proven, and each card says which. <button id="report-open" type="button">If you find a mistake or something I missed, send it to me with a source.</button></footer>
+<dialog id="report" aria-labelledby="report-title">
+  <form class="sheet" novalidate>
+    <button id="report-x" type="button">Close</button>
+    <h2 id="report-title" tabindex="-1" autofocus>Report a mistake</h2>
+    <p id="report-off" hidden><strong>Not connected yet.</strong> This box cannot send anything at the moment.</p>
+    <fieldset id="report-fields">
+      <label for="report-message">What is wrong or missing?</label>
+      <textarea id="report-message" rows="5" aria-describedby="report-message-bad report-count"></textarea>
+      <p id="report-count" class="meta"></p>
+      <p id="report-message-bad" class="bad" hidden></p>
+      <label for="report-source">Link to the source</label>
+      <input id="report-source" type="url" inputmode="url" placeholder="https://" autocomplete="off" aria-describedby="report-source-bad">
+      <p id="report-source-bad" class="bad" hidden></p>
+      <label for="report-card">Which card? (optional)</label>
+      <select id="report-card"><option value="">No card in particular</option></select>
+      <label for="report-contact">How can I reach you? (optional)</label>
+      <input id="report-contact" type="text" maxlength="200" autocomplete="off">
+      <div class="trap" aria-hidden="true"><label for="report-website">Leave this empty</label><input id="report-website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="send"><button id="report-send" type="submit">Send</button><span class="meta">Sends what you filled in above to a Google form.</span></div>
+    </fieldset>
+    <p id="report-status" role="status"></p>
+  </form>
+</dialog>
 <div id="notice" role="status" hidden></div>
 <noscript><p class="noscript">This wall needs JavaScript to draw the cards and strings.</p></noscript>
-<script src="layout.js?v=32b866a453"></script>
-<script src="cards.js?v=32b866a453"></script>
-<script src="wall-content.js?v=32b866a453"></script>
-<script src="wall.js?v=32b866a453"></script>
+<script src="layout.js?v=47fe134d34"></script>
+<script src="cards.js?v=47fe134d34"></script>
+<script src="wall-content.js?v=47fe134d34"></script>
+<script src="report-config.js?v=47fe134d34"></script>
+<script src="report.js?v=47fe134d34"></script>
+<script src="wall.js?v=47fe134d34"></script>
 </body>
 </html>

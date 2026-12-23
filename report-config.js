@@ -1,0 +1,1 @@
+window.REPORT_BOX = {"enabled": true, "endpoint": "https://docs.google.com/forms/d/e/1FAIpQLScle1RCjzec1rw4UpXOkn0CaKONNiJtsuJvY1np15LUqn_XuA/formResponse", "fields": {"message": "entry.78232932", "source": "entry.260539052", "card": "entry.1299132485", "contact": "entry.652662606"}};

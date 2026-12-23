@@ -1,4 +1,4 @@
-// The public wall: look, zoom, search, filter. Nothing can be moved or saved, and nothing is sent anywhere.
+// The public wall: look, zoom, search, filter. Nothing can be moved or saved, and this file sends nothing (report.js does, when somebody presses Send).
 (function () {
 'use strict';
 const L = window.Layout, D = window.Draw, W = window.WALL, $ = id => document.getElementById(id);
@@ -10,6 +10,7 @@ const HELP = {
   ALLEGED: 'Somebody claims it, for example in a lawsuit. It is not proven. We say who claims it.',
   THEORY: 'An open question. There is no proof.',
 };
+const GREY_HELP = 'Someone looked into this. That says nothing about guilt.';
 const NO_ANSWER = 'We found no public answer.';
 
 const { nodes, links, areas } = W;
@@ -111,12 +112,12 @@ function paint() {
   const cards = order.filter(id => shownIds.has(id)).map(id => byId.get(id)).filter(n => L.overlap(L.rect(n, spots.get(n.id), 25), win));
   const draw = (n, dim) => { D.card(ctx, n, texts.get(n.id), spots.get(n.id), pics.get(n.id), dim, n.id === card, far); if (!far) stamp(n, dim); };
   if (some) {
-    for (const s of strings) if (!mine(s)) D.string(ctx, s.c, s.l.level, view.z, true);
+    for (const s of strings) if (!mine(s)) D.string(ctx, s.c, D.styleOf(s.l), view.z, true);
     for (const n of cards) if (!lit.has(n.id)) draw(n, true);
   }
-  for (const s of strings) if (!some || mine(s)) D.string(ctx, s.c, s.l.level, view.z, false, soft(s));
+  for (const s of strings) if (!some || mine(s)) D.string(ctx, s.c, D.styleOf(s.l), view.z, false, soft(s));
   for (const n of cards) if (!some || lit.has(n.id)) draw(n, false);
-  if (view.z > 0.27) for (const s of strings) if (s.spot && (!some || mine(s))) D.tag(ctx, s.t, s.spot.x, s.spot.y, s.l.level);
+  if (view.z > 0.27) for (const s of strings) if (s.spot && (!some || mine(s))) D.tag(ctx, s.t, s.spot.x, s.spot.y, D.styleOf(s.l));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (tinyTitles()) titles();
 }
@@ -159,7 +160,7 @@ function sourceList(sources) {
   }
   return sources.length ? ul : el('p', 'No source link recorded.', 'meta');
 }
-function said(x) { const p = el('p', null, 'said'); p.append(el('span', x.level, 'level ' + x.level), el('span', x.said)); return p; }
+function said(x) { const p = el('p', null, 'said'); p.append(el('span', x.level, 'level ' + D.styleOf(x)), el('span', x.said)); return p; }
 function answer(n) {
   const out = [n.answer ? el('blockquote', n.answer) : el('p', NO_ANSWER)];
   if (n.context) { const p = el('p'); p.append(el('strong', 'Good to know: '), n.context); out.push(p); }
@@ -172,17 +173,19 @@ function jump(n) {
 }
 function foot() { const p = el('p', `Last updated: ${day(W.updated)}. Something wrong or missing? Tell `, 'foot'); p.append(outside('https://x.com/JRabik', '@JRabik'), ' on X.'); return p; }
 function cardDetails(n) {
-  const out = [el('h2', n.name), el('p', [n.handle, n.type, day(n.date)].filter(Boolean).join(' · '), 'meta'), said(n)];
+  const wrong = el('button', 'Report a mistake', 'report'); wrong.onclick = () => window.openReport(n.id);
+  const out = [el('h2', n.name), el('p', [n.handle, n.type, day(n.date)].filter(Boolean).join(' · '), 'meta'), said(n), wrong];
   if (n.summary) out.push(el('p', n.summary, 'summary'));
   for (const p of n.parts || []) { const box = el('section', null, 'part ' + p.kind); box.append(el('h3', p.title), ...p.text.split('\n').map(t => el('p', t))); out.push(box); }
   out.push(el('h3', n.type === 'person' ? 'Their answer' : 'Answer'), ...answer(n), el('h3', 'Sources'), sourceList(n.sources));
   const own = links.filter(l => l.from === n.id || l.to === n.id), ul = el('ul');
   for (const l of own) {
     const li = el('li', null, 'tie'), other = jump(byId.get(l.from === n.id ? l.to : l.from)), what = ' → ' + (l.label || 'connected to') + ' → ', b = el('button', 'Who says so?', 'open');
-    li.append(el('span', l.level, 'level ' + l.level), ' ');
+    li.append(el('span', l.level, 'level ' + D.styleOf(l)), ' ');
     if (l.from === n.id) li.append(el('span', n.name + what), other); else li.append(other, el('span', what + n.name));
     const extra = [day(l.date), l.note].filter(Boolean).join('. ');
     if (extra) li.append(el('div', extra, 'meta'));
+    if (l.kind === 'inquiry') li.append(el('div', GREY_HELP, 'meta'));
     b.onclick = () => { if (!shown.links.includes(l)) return notice('This string is hidden by the filter.'); choose(null, l); goToTie(l); };
     li.append(b); ul.append(li);
   }
@@ -192,6 +195,7 @@ function tieDetails(l) {
   const a = byId.get(l.from), b = byId.get(l.to), h = el('h2');
   h.append(jump(a), el('span', '→ ' + (l.label || 'connected to') + ' →', 'label'), jump(b));
   const out = [h, el('p', ['string', day(l.date)].filter(Boolean).join(' · '), 'meta'), said(l)];
+  if (l.kind === 'inquiry') out.push(el('p', GREY_HELP));
   if (l.note) out.push(el('p', l.note, 'summary'));
   out.push(el('h3', 'Sources'), sourceList(l.sources));
   for (const n of [a, b]) out.push(el('h3', 'Answer: ' + n.name), ...answer(n));
@@ -296,7 +300,7 @@ canvas.addEventListener('wheel', e => {
   const step = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
   zoomAt(at(e), view.z * Math.exp(-Math.max(-300, Math.min(300, step)) * 0.0014)); redraw();
 }, { passive: false });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('intro').open) { $('hits').hidden = true; choose(null, null); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { $('hits').hidden = true; choose(null, null); } });
 new ResizeObserver(() => { if (moved) redraw(); else fit(); }).observe(canvas);
 
 // ---------- top bar, legend, intro ----------
@@ -331,10 +335,10 @@ $('legend-toggle').setAttribute('aria-expanded', 'false');
 boxes($('levels'), Object.entries(D.LEVELS).map(([k, v]) => [k, v.text]), levelsOn, true);
 boxes($('types'), Object.entries(TYPE_NAMES), typesOn);
 
-function swatch(level) {
-  const ns = 'http://www.w3.org/2000/svg', s = D.LEVELS[level], svg = document.createElementNS(ns, 'svg'), line = document.createElementNS(ns, 'line');
+function swatch(style) {
+  const ns = 'http://www.w3.org/2000/svg', s = style === 'GREY' ? D.GREY : D.LEVELS[style], svg = document.createElementNS(ns, 'svg'), line = document.createElementNS(ns, 'line');
   svg.setAttribute('class', 'swatch'); svg.setAttribute('viewBox', '0 0 62 22'); svg.setAttribute('aria-hidden', 'true');
-  for (const [k, v] of Object.entries({ x1: 5, y1: 11, x2: 57, y2: 11, stroke: s.color, 'stroke-width': s.width * .85, 'stroke-dasharray': s.dash.map(d => d * .75).join(' ') || 'none', 'stroke-linecap': level === 'THEORY' ? 'round' : 'butt' })) line.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ x1: 5, y1: 11, x2: 57, y2: 11, stroke: s.color, 'stroke-width': s.width * .85, 'stroke-dasharray': s.dash.map(d => d * .75).join(' ') || 'none', 'stroke-linecap': style === 'THEORY' ? 'round' : 'butt' })) line.setAttribute(k, v);
   svg.append(line); return svg;
 }
 for (const [k, s] of Object.entries(D.LEVELS)) {
@@ -343,6 +347,10 @@ for (const [k, s] of Object.entries(D.LEVELS)) {
   const none = ![...nodes, ...links].some(x => x.level === k);
   words.append(el('dt', s.text), ': ', el('dd', HELP[k] + (none ? ' There is none on the wall right now.' : '')));
   item.append(swatch(k), words); $('intro-levels').append(item);
+}
+{
+  const row = el('div'); row.append(swatch('GREY'), el('b', D.GREY.text), el('span', D.GREY.help)); $('legend-rows').append(row);
+  $('intro-grey').append(swatch('GREY'), el('span', 'Grey: ' + GREY_HELP));
 }
 const intro = $('intro');
 $('about').onclick = () => { intro.showModal(); intro.scrollTop = 0; };

@@ -10,6 +10,9 @@ const LEVELS = {
   ALLEGED: { color: '#123f82', width: 3.6, dash: [17, 11], text: 'alleged', help: 'a claim, not proven' },
   THEORY: { color: '#fff6da', width: 4.6, dash: [0.1, 11], text: 'theory', help: 'open question, no proof' },
 };
+// Not a level: strings of kind "inquiry" keep their level and only lose its colour.
+const GREY = { color: '#55585c', width: 3.6, dash: [], text: 'grey', help: 'someone looked into this, says nothing about guilt' };
+const styleOf = l => l.kind === 'inquiry' ? 'GREY' : l.level, STYLES = { ...LEVELS, GREY };
 
 function wrap(ctx, text, width, max) {
   const lines = [];
@@ -192,15 +195,15 @@ function area(ctx, title, r, zoom) {
   ctx.font = `bold ${s}px ${PRESS}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = INK; ctx.fillText(title, r[0] + 40, r[1] + 165);
 }
-function string(ctx, c, level, zoom, dim, soft) {
-  const s = LEVELS[level], grow = Math.max(1, 0.42 / zoom); // stays visible when zoomed far out
+function string(ctx, c, style, zoom, dim, soft) { // style: what styleOf() says
+  const s = STYLES[style], grow = Math.max(1, 0.42 / zoom); // stays visible when zoomed far out
   ctx.save();
-  ctx.lineCap = level === 'THEORY' ? 'round' : 'butt';
+  ctx.lineCap = style === 'THEORY' ? 'round' : 'butt';
   ctx.setLineDash(s.dash.map(d => d * grow));
   ctx.lineWidth = s.width * grow;
   const path = d => { ctx.beginPath(); ctx.moveTo(c[0] + d, c[1] + d); ctx.quadraticCurveTo(c[2] + d, c[3] + d * 2, c[4] + d, c[5] + d); };
   if (dim) ctx.globalAlpha = 0.13;
-  else if (soft) ctx.globalAlpha = level === 'REPORTED' ? 0.75 : 0.4; // runs to another story: full strength once one of its cards is clicked (pale yellow gets lost on cork)
+  else if (soft) ctx.globalAlpha = { REPORTED: 0.75, GREY: 0.8 }[style] || 0.4; // runs to another story: full strength once one of its cards is clicked (pale yellow and grey get lost on cork)
   else { path(3); ctx.strokeStyle = 'rgba(40,24,8,.34)'; ctx.stroke(); }
   path(0); ctx.strokeStyle = s.color; ctx.stroke();
   ctx.restore();
@@ -212,12 +215,12 @@ function tagSize(ctx, label, k) {
   const s = [...label].length > 30 ? [...label].slice(0, 29).join('').trim() + '…' : label;
   return { s, k, w: (ctx.measureText(s).width + 14) * k, h: 23 * k };
 }
-function tag(ctx, { s, k }, cx, cy, level) {
+function tag(ctx, { s, k }, cx, cy, style) {
   const t = { s, w: 0, h: 23 }, x = 0, y = 0;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.font = TAG_FONT; t.w = ctx.measureText(s).width + 14;
   ctx.fillStyle = 'rgba(40,24,8,.3)'; ctx.fillRect(x - t.w / 2 + 2, y - t.h / 2 + 3, t.w, t.h);
   ctx.fillStyle = '#fffbea'; ctx.fillRect(x - t.w / 2, y - t.h / 2, t.w, t.h);
-  ctx.fillStyle = level === 'THEORY' ? '#a8977a' : LEVELS[level].color; ctx.fillRect(x - t.w / 2, y - t.h / 2, 3, t.h);
+  ctx.fillStyle = style === 'THEORY' ? '#a8977a' : STYLES[style].color; ctx.fillRect(x - t.w / 2, y - t.h / 2, 3, t.h);
   ctx.font = TAG_FONT; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.s, x + 1, y + 1);
   ctx.restore();
 }
@@ -250,22 +253,23 @@ function background(ctx, f) {
   ctx.strokeStyle = 'rgba(40,24,8,.55)'; ctx.lineWidth = 5; ctx.strokeRect(f[0] + 2, f[1] + 2, f[2] - f[0] - 4, f[3] - f[1] - 4);
 }
 
-const LEGEND = { w: 366, h: 128, x: 14 };
+const LEGEND = { w: 366, h: 168, x: 14 };
 // Screen units, bottom left.
 function legend(ctx, viewH) {
   const { w, h, x } = LEGEND, y = viewH - h - LEGEND.x;
   ctx.fillStyle = 'rgba(40,24,8,.4)'; ctx.fillRect(x + 3, y + 4, w, h);
   ctx.fillStyle = '#f7f0dc'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = '#35271a'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
-  Object.keys(LEVELS).forEach((k, i) => {
-    const s = LEVELS[k], ly = y + 22 + i * 28;
+  Object.keys(STYLES).forEach((k, i) => {
+    const s = STYLES[k], ly = y + 22 + i * 28;
     ctx.fillStyle = '#b98a56'; ctx.fillRect(x + 10, ly - 11, 62, 22);
     ctx.save(); ctx.lineCap = k === 'THEORY' ? 'round' : 'butt'; ctx.setLineDash(s.dash.map(d => d * .75)); ctx.lineWidth = s.width * .85; ctx.strokeStyle = s.color;
     ctx.beginPath(); ctx.moveTo(x + 15, ly); ctx.lineTo(x + 67, ly); ctx.stroke(); ctx.restore();
     small(ctx, s.text, x + 82, ly + 5, `bold 15px ${PRESS}`, INK);
-    small(ctx, s.help, x + 164, ly + 5, `13px ${PRESS}`, INK);
+    const [one, two] = s.help.split(/(?<=,) (?=says)/); // the grey line needs two rows
+    small(ctx, one, x + 164, ly + 5, `13px ${PRESS}`, INK); if (two) small(ctx, two, x + 164, ly + 21, `13px ${PRESS}`, INK);
   });
 }
 
-window.Draw = { LEVELS, LEGEND, prepare, card, area, string, tag, tagSize, background, legend };
+window.Draw = { LEVELS, GREY, LEGEND, styleOf, prepare, card, area, string, tag, tagSize, background, legend };
 })();
