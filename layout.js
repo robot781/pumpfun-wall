@@ -41,6 +41,11 @@ function place(nodes, links, layout) {
     else if (p.gone) back.push(n);
     else spots.set(n.id, { x: p.x, y: p.y });
   }
+  for (const n of [...fresh]) { // a new card may bring a wish for its first spot ("spot" in the board data). A saved spot always wins.
+    if (!n.spot) continue;
+    const p = { x: n.spot.x, y: n.spot.y }, r = rect(n, p, 8);
+    if (![...spots].some(([id, q]) => overlap(r, rect(byId.get(id), q)))) { spots.set(n.id, p); fresh.splice(fresh.indexOf(n), 1); }
+  }
   const kept = spots.size;
   for (const n of back) { // it was out of the data for a while: old spot if still free
     const p = { x: layout[n.id].x, y: layout[n.id].y }, r = rect(n, p);

@@ -33,6 +33,14 @@ main { flex: 1; min-height: 0; display: flex; }
 #panel li { margin: 0 0 11px; }
 #panel a { color: #1d4f91; }
 #panel .jump { padding: 0; border: 0; background: none; font-weight: bold; text-decoration: underline; text-align: left; }
+#panel .part { margin: 14px 0 0; padding: 2px 12px 8px; border-left: 5px solid #a8977a; background: #fffdf4; }
+#panel .part h3 { margin: 6px 0 4px; border: 0; }
+#panel .part.chain { border-color: #c0131c; }
+#panel .part.source { border-color: #ffd21a; }
+#panel .part.speculation { border-left-style: dotted; border-color: #6a5b47; background: #f8efb0; }
+#panel .part.coins p { font: 13px/1.4 "Courier New", monospace; }
+#panel .draft { padding: 4px 10px; background: #f6e27a; border: 1px solid #35271a; font-weight: bold; }
+#panel .open-list { display: inline-block; margin: 6px 0; padding: 5px 12px; background: #35271a; color: #fffdf4; border-radius: 2px; text-decoration: none; }
 .level { font: bold 12px "Courier New", monospace; padding: 0 5px; border: 2px solid; white-space: nowrap; }
 .PROVEN { color: #b3121a; } .REPORTED { color: #7d5600; } .ALLEGED { color: #1d4f91; } .THEORY { color: #6a5b47; }
 .level.THEORY { border-style: dotted; }

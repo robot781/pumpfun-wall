@@ -46,7 +46,7 @@ function fitText(ctx, text, font, width, max, big, small, height = 1 / 0) {
 
 // Text is measured once per card and kept.
 function prepare(ctx, n) {
-  const k = L.look(n), [w] = L.size(n), one = L.firstSentence(n.summary);
+  const k = L.look(n), [w] = L.size(n), one = n.face || L.firstSentence(n.summary); // face: own short text for the card when the summary is too long
   const bold = f => s => `bold ${s}px ${f}`, plain = f => s => `${s}px ${f}`;
   const t = { k, one };
   // Seen from far away a card shows only its name, as large as it fits.
@@ -67,7 +67,7 @@ function prepare(ctx, n) {
   else if (k === 'lawsuit') set([bold(PRESS), w - 62, 3, 21, 16], [plain(PRESS), w - 62, 4, 15, 14]);
   else if (k === 'theory') set([bold(HAND), w - 28, 4, 20, 14], [plain(HAND), w - 28, 2, 14, 13]);
   else if (k === 'program') set([bold(TYPE), w - 30, 2, 20, 15], [plain(PRESS), w - 30, 2, 15, 14]);
-  else set([bold(PRESS), w - 30, 3, 21, 16], [plain(PRESS), w - 30, 2, 15, 14]);
+  else set([bold(PRESS), w - 30, 4, 21, 16], [plain(PRESS), w - 30, 3, 15, 14]);
   return t;
 }
 
@@ -171,6 +171,10 @@ function card(ctx, n, full, p, img, dim, chosen, far) {
     put(ctx, t.body, 15, put(ctx, t.name, 15, 45) + 5);
   }
   if (k === 'event' || k === 'lawsuit' || k === 'program' || k === 'wallet') stamp(ctx, n.level, w - (k === 'lawsuit' ? 34 : 16), h - 12);
+  if (n.draft) { // not approved yet: nobody should take it for a finished card
+    ctx.save(); ctx.translate(w / 2, h - 34); ctx.rotate(-0.05); ctx.font = `bold 15px ${TYPE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f6e27a'; ctx.fillRect(-46, -11, 92, 22); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.strokeRect(-46, -11, 92, 22); ctx.fillStyle = INK; ctx.fillText('PREVIEW', 0, 1); ctx.restore();
+  }
   if (dim) { poly(ctx, shape); ctx.fillStyle = 'rgba(178,132,82,.8)'; ctx.fill(); }
   if (chosen) { poly(ctx, shape); ctx.strokeStyle = '#c0131c'; ctx.lineWidth = 4; ctx.stroke(); }
   // pin

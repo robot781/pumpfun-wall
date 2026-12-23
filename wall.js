@@ -174,6 +174,7 @@ function foot() { const p = el('p', `Last updated: ${day(W.updated)}. Something 
 function cardDetails(n) {
   const out = [el('h2', n.name), el('p', [n.handle, n.type, day(n.date)].filter(Boolean).join(' · '), 'meta'), said(n)];
   if (n.summary) out.push(el('p', n.summary, 'summary'));
+  for (const p of n.parts || []) { const box = el('section', null, 'part ' + p.kind); box.append(el('h3', p.title), ...p.text.split('\n').map(t => el('p', t))); out.push(box); }
   out.push(el('h3', n.type === 'person' ? 'Their answer' : 'Answer'), ...answer(n), el('h3', 'Sources'), sourceList(n.sources));
   const own = links.filter(l => l.from === n.id || l.to === n.id), ul = el('ul');
   for (const l of own) {
